@@ -1,0 +1,14 @@
+node_modules
+.next
+out
+dist
+.sites-runtime
+*.tsbuildinfo
+*.tar.gz
+*.log
+.env
+.env.*
+next-env.d.ts
+.DS_Store
+Dockerfile
+.dockerignore
