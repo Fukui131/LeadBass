@@ -10,7 +10,7 @@ import {
 import { lessons, type PracticeNoteBeats } from "@/lib/content";
 export type HistoryItem = {
   id: string;
-  type: "lesson" | "quiz" | "practice";
+  type: "lesson" | "practice";
   title: string;
   date: string;
   detail: string;
@@ -30,14 +30,12 @@ type Progress = {
   completed: number[];
   steps: Record<string, number>;
   history: HistoryItem[];
-  quizBest: number | null;
   lastResult: PracticeResult | null;
 };
 const empty: Progress = {
   completed: [],
   steps: {},
   history: [],
-  quizBest: null,
   lastResult: null,
 };
 const KEY = "leadbass-progress-v1";
@@ -47,7 +45,6 @@ const Context = createContext<{
   storageError: boolean;
   completeLesson: (id: number, title: string) => void;
   saveStep: (id: number, step: number) => void;
-  saveQuiz: (score: number, total: number, review: boolean) => void;
   savePractice: (result: PracticeResult) => void;
 }>(null!);
 export function ProgressProvider({ children }: { children: ReactNode }) {
@@ -68,11 +65,11 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
             history: p.history.filter(
               (h: HistoryItem) =>
                 h &&
+                (h.type === "lesson" || h.type === "practice") &&
                 typeof h.title === "string" &&
                 typeof h.date === "string" &&
                 typeof h.detail === "string",
             ),
-            quizBest: typeof p.quizBest === "number" ? p.quizBest : null,
             lastResult:
               p.lastResult && typeof p.lastResult.title === "string"
                 ? p.lastResult
@@ -121,26 +118,6 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
       setProgress((p) => ({ ...p, steps: { ...p.steps, [id]: step } })),
     [],
   );
-  const saveQuiz = useCallback(
-    (score: number, total: number, review: boolean) =>
-      setProgress((p) => ({
-        ...p,
-        quizBest: review
-          ? p.quizBest
-          : Math.max(p.quizBest ?? 0, Math.round((score / total) * 100)),
-        history: [
-          {
-            id: crypto.randomUUID(),
-            type: "quiz" as const,
-            title: review ? "TAB譜クイズ・復習" : "TAB譜クイズ",
-            date: new Date().toISOString(),
-            detail: `${total}問中${score}問正解（${Math.round((score / total) * 100)}%）`,
-          },
-          ...p.history,
-        ],
-      })),
-    [],
-  );
   const savePractice = useCallback(
     (result: PracticeResult) =>
       setProgress((p) => ({
@@ -169,7 +146,6 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
         storageError,
         completeLesson,
         saveStep,
-        saveQuiz,
         savePractice,
       }}
     >
