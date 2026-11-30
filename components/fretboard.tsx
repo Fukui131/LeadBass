@@ -4,17 +4,11 @@ import { pitchName, type TimedEvent } from "@/lib/music";
 export function Fretboard({
   string = 4,
   fret = 0,
-  interactive = false,
-  onSelect,
   showActive = true,
-  disabled = false,
 }: {
   string?: number;
   fret?: number;
-  interactive?: boolean;
-  onSelect?: (s: number, f: number) => void;
   showActive?: boolean;
-  disabled?: boolean;
 }) {
   return (
     <div className="fretboard-scroll">
@@ -33,17 +27,7 @@ export function Fretboard({
             </span>
             {Array.from({ length: 8 }, (_, f) => {
               const active = showActive && s === string && f === fret;
-              return interactive ? (
-                <button
-                  key={f}
-                  disabled={disabled}
-                  onClick={() => onSelect?.(s, f)}
-                  className={`fret-cell ${f === 0 ? "open" : ""} ${active ? "selected" : ""}`}
-                  aria-label={`${s}弦の${f === 0 ? "開放弦" : `${f}フレット`}`}
-                >
-                  <span>{active ? f : ""}</span>
-                </button>
-              ) : (
+              return (
                 <div
                   key={f}
                   className={`fret-cell ${f === 0 ? "open" : ""} ${active ? "selected" : ""}`}
@@ -61,7 +45,7 @@ export function Fretboard({
           ))}
         </div>
       </div>
-      {!interactive && showActive && (
+      {showActive && (
         <div className="board-caption">
           <span className="active-dot" />
           {string}弦（{["", "G", "D", "A", "E"][string]}）・

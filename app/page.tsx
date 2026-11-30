@@ -9,8 +9,6 @@ import {
   Guitar,
   Lightbulb,
   MoveUpRight,
-  Play,
-  SquareCheckBig,
   Timer,
   TrendingUp,
 } from "lucide-react";
@@ -167,23 +165,6 @@ export default function Home() {
             <h2>気になることから、やってみよう</h2>
           </div>
           <div className="explore-grid">
-            <Link href="/quiz/" className="explore-card">
-              <div className="explore-top">
-                <span className="feature-icon lavender">
-                  <SquareCheckBig size={23} />
-                </span>
-                <MoveUpRight size={17} />
-              </div>
-              <h3>TAB譜クイズ</h3>
-              <p>
-                この数字、どこを押さえる？
-                <br />
-                クイズで楽しく覚えよう。
-              </p>
-              <span className="card-link">
-                5問にチャレンジ <ArrowRight size={14} />
-              </span>
-            </Link>
             <Link href="/practice/" className="explore-card">
               <div className="explore-top">
                 <span className="feature-icon sage">
@@ -341,12 +322,10 @@ export default function Home() {
             {progress.history.slice(0, 5).map((h) => (
               <div className="history-item" key={h.id}>
                 <span
-                  className={`feature-icon ${h.type === "lesson" ? "peach" : h.type === "quiz" ? "lavender" : "sage"}`}
+                  className={`feature-icon ${h.type === "lesson" ? "peach" : "sage"}`}
                 >
                   {h.type === "lesson" ? (
                     <BookOpen size={18} />
-                  ) : h.type === "quiz" ? (
-                    <SquareCheckBig size={18} />
                   ) : (
                     <Guitar size={18} />
                   )}

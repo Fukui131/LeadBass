@@ -411,7 +411,7 @@ export const lessons: Lesson[] = [
       {
         title: "0は、何も押さえずに弾く。",
         text: "数字の「0」は開放弦です。「0 → 2 → 3」と並んでいれば、開放弦、2フレット、3フレットの順番に弾きます。まずはテンポを気にせず、数字と指の位置を対応させましょう。",
-        tip: "覚えたらTAB譜クイズで、理解を確かめてみよう。",
+        tip: "演奏練習で「小さなウォーキング」を選び、TAB譜を見ながら弾いてみよう。",
         visual: "tab",
       },
     ],
@@ -457,69 +457,5 @@ export const lessons: Lesson[] = [
         visual: "rhythm",
       },
     ],
-  },
-];
-export const questions = [
-  {
-    id: 0,
-    string: 4,
-    fret: 3,
-    kind: "choice",
-    options: [
-      "4弦の3フレット",
-      "3弦の4フレット",
-      "1弦の3フレット",
-      "4弦の開放弦",
-    ],
-    correct: 0,
-    explanation: "いちばん下の線は4弦（E）。数字の「3」は3フレットを表します。",
-  },
-  {
-    id: 1,
-    string: 3,
-    fret: 0,
-    kind: "choice",
-    options: [
-      "3弦を弾かない",
-      "3弦の開放弦",
-      "4弦の1フレット",
-      "3弦の1フレット",
-    ],
-    correct: 1,
-    explanation: "0は開放弦。左手でフレットを押さえず、3弦（A）を弾きます。",
-  },
-  {
-    id: 2,
-    string: 2,
-    fret: 2,
-    kind: "board",
-    options: [],
-    correct: 0,
-    explanation: "上から2番目の線は2弦（D）。指板の2弦・2フレットが正解です。",
-  },
-  {
-    id: 3,
-    string: 1,
-    fret: 5,
-    kind: "choice",
-    options: [
-      "4弦の5フレット",
-      "1弦の開放弦",
-      "1弦の5フレット",
-      "2弦の5フレット",
-    ],
-    correct: 2,
-    explanation:
-      "いちばん上の線は1弦（G）。数字の5なので、1弦の5フレットです。",
-  },
-  {
-    id: 4,
-    string: 4,
-    fret: 2,
-    kind: "board",
-    options: [],
-    correct: 0,
-    explanation:
-      "いちばん下の線は4弦（E）。2フレットのすぐ手前を押さえましょう。",
   },
 ];

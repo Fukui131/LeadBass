@@ -6,7 +6,6 @@ import {
   AudioLines,
   House,
   BookOpen,
-  SquareCheckBig,
   Guitar,
   Timer,
   ArrowUpRight,
@@ -20,13 +19,12 @@ import { lessons } from "@/lib/content";
 const links = [
   { href: "/", label: "ホーム", en: "Home", icon: House },
   { href: "/lessons/", label: "レッスン", en: "Lessons", icon: BookOpen },
-  { href: "/quiz/", label: "TAB譜クイズ", en: "Quiz", icon: SquareCheckBig },
   { href: "/practice/", label: "演奏練習", en: "Practice", icon: Guitar },
   { href: "/metronome/", label: "メトロノーム", en: "Metronome", icon: Timer },
 ];
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  const { progress, storageError } = useProgress();
+  const { storageError } = useProgress();
   const [help, setHelp] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
   const active = links.find((l) =>
@@ -150,9 +148,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <p>
           1. レッスンで楽器とTAB譜の基本を学ぶ。
           <br />
-          2. クイズで理解を確かめる。
-          <br />
-          3. 実物のベースを持って、ガイドに合わせて弾く。
+          2. 実物のベースを持って、ガイドに合わせて弾く。
         </p>
         <div className="notice">
           練習前にベースを E・A・D・G
