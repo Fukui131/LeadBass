@@ -10,6 +10,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/Fukui131/LeadBass/backend/internal/auth"
 	"github.com/Fukui131/LeadBass/backend/internal/config"
 	"github.com/Fukui131/LeadBass/backend/internal/database"
 	"github.com/Fukui131/LeadBass/backend/internal/router"
@@ -30,11 +31,12 @@ func run(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	if cfg.AppEnv == "production" {
+	production := cfg.AppEnv == "production"
+	if production {
 		gin.SetMode(gin.ReleaseMode)
 	}
 
-	db, err := database.Open(cfg.DatabaseURL)
+	db, err := database.Open(cfg.DatabaseURL, production)
 	if err != nil {
 		return err
 	}
@@ -51,9 +53,14 @@ func run(ctx context.Context) error {
 		slog.Warn("PostgreSQL is unavailable at startup")
 	}
 
+	verifier, err := auth.New(ctx, cfg.SupabaseJWTIssuer, nil)
+	if err != nil {
+		return err
+	}
+
 	server := &http.Server{
 		Addr:              ":" + cfg.Port,
-		Handler:           router.New(cfg.CORSAllowedOrigins, ping),
+		Handler:           router.New(cfg.CORSAllowedOrigins, ping, verifier),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       15 * time.Second,
 		WriteTimeout:      15 * time.Second,

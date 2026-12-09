@@ -10,7 +10,6 @@ import {
   BookOpen,
 } from "lucide-react";
 import { lessons } from "@/lib/content";
-import { useProgress } from "./progress-provider";
 import { BassArt } from "./bass-art";
 import { Fretboard, TabScore } from "./fretboard";
 import { TechniqueDiagram } from "./technique-diagram";
@@ -18,22 +17,17 @@ export function LessonDetail({ id }: { id: number }) {
   const index = lessons.findIndex((l) => l.id === id);
   const lesson = lessons[index];
   const nextLesson = lessons[index + 1];
-  const { progress, ready, saveStep, completeLesson } = useProgress();
+  const [step, setStep] = useState(0);
   const [finished, setFinished] = useState(false);
   const readingTop = useRef<HTMLDivElement>(null);
   const lastStep = lesson.steps.length - 1;
-  const step = Math.min(
-    lastStep,
-    Math.max(0, Math.trunc(Number(progress.steps[id])) || 0),
-  );
   const current = lesson.steps[step];
   function moveToStep(nextStep: number) {
-    saveStep(id, nextStep);
+    setStep(nextStep);
     readingTop.current?.focus();
   }
   function advance() {
     if (step === lastStep) {
-      completeLesson(id, lesson.title);
       setFinished(true);
     } else {
       moveToStep(step + 1);
@@ -73,7 +67,7 @@ export function LessonDetail({ id }: { id: number }) {
               <ArrowRight size={16} />
             </Link>
             <Link className="button secondary" href="/">
-              ホームで進捗を見る
+              ホームへ戻る
             </Link>
           </div>
         </section>
@@ -165,7 +159,7 @@ export function LessonDetail({ id }: { id: number }) {
           <div className="reading-controls">
             <button
               className="button secondary"
-              disabled={!ready || step === 0}
+              disabled={step === 0}
               onClick={() => moveToStep(step - 1)}
             >
               <ArrowLeft size={16} />
@@ -174,7 +168,7 @@ export function LessonDetail({ id }: { id: number }) {
             <span className="small muted">
               {step + 1} / {lesson.steps.length} ステップ
             </span>
-            <button className="button primary" disabled={!ready} onClick={advance}>
+            <button className="button primary" onClick={advance}>
               {step === lastStep ? "レッスンを完了" : "次のステップ"}
               {step === lastStep ? <Check size={17} /> : <ArrowRight size={17} />}
             </button>

@@ -12,7 +12,7 @@ func TestHealth(t *testing.T) {
 	engine := New([]string{"http://localhost:3000"}, func(context.Context) error {
 		t.Fatal("health must not ping PostgreSQL")
 		return nil
-	})
+	}, nil)
 	response := httptest.NewRecorder()
 	engine.ServeHTTP(response, httptest.NewRequest(http.MethodGet, "/api/v1/health", nil))
 
@@ -41,7 +41,7 @@ func TestReady(t *testing.T) {
 					t.Error("ping must use the HTTP request context")
 				}
 				return tc.err
-			})
+			}, nil)
 			response := httptest.NewRecorder()
 			engine.ServeHTTP(response, request)
 

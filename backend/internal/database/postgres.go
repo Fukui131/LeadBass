@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"fmt"
 	"time"
 
 	"gorm.io/driver/postgres"
@@ -11,22 +12,26 @@ import (
 	"gorm.io/gorm/logger"
 )
 
-func Open(dsn string) (*gorm.DB, error) {
+func Open(dsn string, production bool) (*gorm.DB, error) {
 	// Keep connection errors in the readiness check so the API can recover after a DB restart.
 	db, err := gorm.Open(postgres.Open(dsn), &gorm.Config{
 		DisableAutomaticPing: true,
 		Logger:               logger.Default.LogMode(logger.Silent),
 	})
 	if err != nil {
-		return nil, errors.New("could not initialize PostgreSQL pool; check database settings")
+		return nil, fmt.Errorf("could not initialize PostgreSQL pool: %w", Diagnose(err))
 	}
 
 	pool, err := db.DB()
 	if err != nil {
 		return nil, errors.New("could not access PostgreSQL pool")
 	}
-	pool.SetMaxOpenConns(10)
-	pool.SetMaxIdleConns(5)
+	maxOpen, maxIdle := 10, 5
+	if production {
+		maxOpen, maxIdle = 5, 2
+	}
+	pool.SetMaxOpenConns(maxOpen)
+	pool.SetMaxIdleConns(maxIdle)
 	pool.SetConnMaxIdleTime(5 * time.Minute)
 	pool.SetConnMaxLifetime(30 * time.Minute)
 	return db, nil

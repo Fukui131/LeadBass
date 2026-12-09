@@ -1,0 +1,27 @@
+name: leadbass-supabase
+
+services:
+  supabase-backend:
+    build:
+      context: ./backend
+      target: development
+    env_file:
+      - ./backend/.env.supabase
+    environment:
+      APP_ENV: production
+      PORT: "8080"
+    ports:
+      - "127.0.0.1:${SUPABASE_API_PORT:-18080}:8080"
+    volumes:
+      - type: bind
+        source: ./backend/certs/supabase-ca.crt
+        target: /app/certs/supabase-ca.crt
+        read_only: true
+        bind:
+          create_host_path: false
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8080/api/v1/ready"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+      start_period: 60s

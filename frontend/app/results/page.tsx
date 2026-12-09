@@ -1,18 +1,17 @@
 "use client";
 import Link from "next/link";
 import { ArrowRight, Check, Repeat2, Star } from "lucide-react";
-import { useProgress } from "@/components/progress-provider";
+import { usePracticeResult } from "@/components/practice-result-provider";
+import { RecordsNotice } from "@/features/auth/account-controls";
 export default function Results() {
-  const { progress, ready } = useProgress();
-  const r = progress.lastResult;
-  if (!ready)
-    return <div className="completion-panel">練習記録を読み込み中…</div>;
+  const { result: r } = usePracticeResult();
   if (!r)
     return (
       <div className="completion-panel">
         <span className="eyebrow">YOUR FIRST SESSION</span>
-        <h1>最初の練習を、はじめよう。</h1>
-        <p>演奏練習を完了すると、ここに結果が表示されます。</p>
+        <h1>練習の結果</h1>
+        <p>演奏練習を完了すると、その回の結果を確認できます。</p>
+        <RecordsNotice />
         <Link className="button primary" href="/practice/">
           フレーズを選ぶ
           <ArrowRight size={16} />
@@ -83,7 +82,7 @@ export default function Results() {
           もう一度練習する
         </Link>
         <Link className="button secondary" href="/">
-          ホームで進捗を見る
+          ホームへ戻る
           <ArrowRight size={17} />
         </Link>
       </div>

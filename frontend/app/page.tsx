@@ -3,35 +3,17 @@ import Link from "next/link";
 import {
   ArrowRight,
   BookOpen,
-  Check,
   Clock3,
-  Flame,
   Guitar,
   Lightbulb,
   MoveUpRight,
   Timer,
-  TrendingUp,
 } from "lucide-react";
 import { BassArt } from "@/components/bass-art";
-import { useProgress } from "@/components/progress-provider";
+import { RecordsNotice } from "@/features/auth/account-controls";
 import { lessons } from "@/lib/content";
 export default function Home() {
-  const { progress, ready } = useProgress();
-  const next =
-    lessons.find((l) => !progress.completed.includes(l.id)) ??
-    lessons[lessons.length - 1];
-  const percent = Math.round((progress.completed.length / lessons.length) * 100);
-  const practice = progress.history.filter((h) => h.type === "practice");
-  const seconds = practice.reduce((sum, h) => sum + (h.seconds ?? 0), 0);
-  const days = new Set(
-    progress.history.map((h) => new Date(h.date).toLocaleDateString()),
-  );
-  const today = new Date();
-  const week = Array.from({ length: 7 }, (_, i) => {
-    const d = new Date();
-    d.setDate(d.getDate() - ((d.getDay() + 6) % 7) + i);
-    return d;
-  });
+  const firstLesson = lessons[0];
   return (
     <div className="home-page page-enter">
       <div className="page-heading">
@@ -62,10 +44,8 @@ export default function Home() {
             <br className="desktop-break" />
             ベースとの毎日を、ここからはじめよう。
           </p>
-          <Link className="button dark" href={`/lessons/${next.id}/`}>
-            {progress.completed.length
-              ? "続きからレッスン"
-              : "最初のレッスンをはじめる"}
+          <Link className="button dark" href={`/lessons/${firstLesson.id}/`}>
+            最初のレッスンをはじめる
             <ArrowRight size={17} />
           </Link>
           <span className="hero-foot">
@@ -75,52 +55,6 @@ export default function Home() {
         <BassArt className="hero-art" />
         <span className="hero-number">01 / YOUR FIRST NOTE</span>
       </section>
-      <div className="stat-grid">
-        <div className="stat-card">
-          <div className="stat-icon peach">
-            <BookOpen size={20} />
-          </div>
-          <div>
-            <span>レッスンの達成</span>
-            <strong>
-              {progress.completed.length}
-              <small> / {lessons.length} レッスン</small>
-            </strong>
-          </div>
-          <div
-            className="mini-progress"
-            style={{ "--progress": `${percent}%` } as React.CSSProperties}
-          >
-            <span>{percent}%</span>
-          </div>
-        </div>
-        <div className="stat-card">
-          <div className="stat-icon sage">
-            <Clock3 size={20} />
-          </div>
-          <div>
-            <span>これまでの練習時間</span>
-            <strong>
-              {Math.floor(seconds / 60)}
-              <small> 分 {Math.round(seconds % 60)}秒</small>
-            </strong>
-          </div>
-          <span className="stat-caption">積み重ねが力に</span>
-        </div>
-        <div className="stat-card">
-          <div className="stat-icon lavender">
-            <Flame size={20} />
-          </div>
-          <div>
-            <span>学習した日数</span>
-            <strong>
-              {days.size}
-              <small> 日</small>
-            </strong>
-          </div>
-          <span className="stat-caption">小さな一歩を大切に</span>
-        </div>
-      </div>
       <div className="dashboard-columns">
         <div>
           <div className="section-heading">
@@ -129,11 +63,11 @@ export default function Home() {
               すべて見る <ArrowRight size={15} />
             </Link>
           </div>
-          <Link className="next-lesson" href={`/lessons/${next.id}/`}>
+          <Link className="next-lesson" href={`/lessons/${firstLesson.id}/`}>
             <div className="lesson-art">
               <BookOpen size={43} strokeWidth={1.2} />
               <span>
-                LESSON {String(lessons.indexOf(next) + 1).padStart(2, "0")}
+                LESSON {String(firstLesson.id).padStart(2, "0")}
               </span>
               <div className="lesson-art-lines">
                 <i />
@@ -143,18 +77,16 @@ export default function Home() {
             </div>
             <div className="next-lesson-content">
               <span className="pill peach">
-                {progress.completed.includes(next.id)
-                  ? "復習しよう"
-                  : "ここからはじめよう"}
+                ここからはじめよう
               </span>
-              <h3>{next.title}</h3>
-              <p>{next.subtitle}</p>
+              <h3>{firstLesson.title}</h3>
+              <p>{firstLesson.subtitle}</p>
               <div className="lesson-meta">
                 <span>
                   <Clock3 size={14} />
-                  {next.minutes}分
+                  {firstLesson.minutes}分
                 </span>
-                <span>{next.steps.length}ステップ</span>
+                <span>{firstLesson.steps.length}ステップ</span>
                 <span className="round-arrow">
                   <ArrowRight size={17} />
                 </span>
@@ -204,11 +136,7 @@ export default function Home() {
         <aside className="dashboard-right">
           <section className="progress-card">
             <div className="section-heading">
-              <h2>あなたの学習マップ</h2>
-              <span className="small muted">{percent}%</span>
-            </div>
-            <div className="progress-track">
-              <div style={{ width: `${percent}%` }} />
+              <h2>学習マップ</h2>
             </div>
             <p className="small muted">
               {lessons.length}のレッスンで、はじめての演奏へ。
@@ -219,79 +147,31 @@ export default function Home() {
                   n: 1,
                   title: "ベースと仲よくなろう",
                   sub: "楽器の基本・構え方",
-                  done: [1, 2],
                 },
                 {
                   n: 3,
                   title: "音と指板を知ろう",
                   sub: "弦・フレット・音の出し方",
-                  done: [3, 4],
                 },
                 {
                   n: 8,
                   title: "3つの奏法を試そう",
                   sub: "ピック・ツーフィンガー・スラップ",
-                  done: [8, 9, 10],
                 },
                 {
                   n: 5,
                   title: "譜面とリズムで弾こう",
                   sub: "TAB譜・リズム・フレーズ練習",
-                  done: [5, 6, 7],
                 },
-              ].map((item, i) => {
-                const done = item.done.every((n) =>
-                  progress.completed.includes(n),
-                );
-                return (
-                  <Link
-                    key={item.n}
-                    href={`/lessons/${item.n}/`}
-                    className={`map-step ${done ? "done" : i === 0 ? "current" : ""}`}
-                  >
-                    <span className="map-node">
-                      {done ? (
-                        <Check size={14} />
-                      ) : (
-                        String(i + 1).padStart(2, "0")
-                      )}
-                    </span>
-                    <div>
-                      <strong>{item.title}</strong>
-                      <span>{item.sub}</span>
-                    </div>
-                  </Link>
-                );
-              })}
-            </div>
-            <div className="week-activity">
-              <div>
-                <strong>今週のリズム</strong>
-                <span>
-                  <Flame size={13} />{" "}
-                  {ready
-                    ? week.filter((d) => days.has(d.toLocaleDateString()))
-                        .length
-                    : 0}{" "}
-                  / 7 日
-                </span>
-              </div>
-              <div className="week-days">
-                {week.map((d, i) => (
-                  <div key={i}>
-                    <span>{["月", "火", "水", "木", "金", "土", "日"][i]}</span>
-                    <i
-                      className={`${ready && days.has(d.toLocaleDateString()) ? "completed" : ""} ${ready && d.toDateString() === today.toDateString() ? "today" : ""}`}
-                    >
-                      {ready && days.has(d.toLocaleDateString()) ? (
-                        <Check size={14} />
-                      ) : (
-                        <span />
-                      )}
-                    </i>
+              ].map((item, i) => (
+                <Link key={item.n} href={`/lessons/${item.n}/`} className="map-step">
+                  <span className="map-node">{String(i + 1).padStart(2, "0")}</span>
+                  <div>
+                    <strong>{item.title}</strong>
+                    <span>{item.sub}</span>
                   </div>
-                ))}
-              </div>
+                </Link>
+              ))}
             </div>
           </section>
           <section className="tip-card">
@@ -310,52 +190,11 @@ export default function Home() {
           </section>
         </aside>
       </div>
-      <section className="history-section">
+      <section className="history-section" id="records">
         <div className="section-heading">
-          <h2>学習のあしあと</h2>
-          <span className="small muted">
-            <TrendingUp size={14} /> あなたの成長を記録します
-          </span>
+          <h2>学習進捗・練習履歴</h2>
         </div>
-        {progress.history.length ? (
-          <div className="history-list">
-            {progress.history.slice(0, 5).map((h) => (
-              <div className="history-item" key={h.id}>
-                <span
-                  className={`feature-icon ${h.type === "lesson" ? "peach" : "sage"}`}
-                >
-                  {h.type === "lesson" ? (
-                    <BookOpen size={18} />
-                  ) : (
-                    <Guitar size={18} />
-                  )}
-                </span>
-                <div>
-                  <strong>{h.title}</strong>
-                  <span>{h.detail}</span>
-                </div>
-                <time>
-                  {new Date(h.date).toLocaleDateString("ja-JP", {
-                    month: "short",
-                    day: "numeric",
-                  })}
-                </time>
-                <Check size={16} />
-              </div>
-            ))}
-          </div>
-        ) : (
-          <div className="history-empty">
-            <span className="empty-notes">♪</span>
-            <div>
-              <strong>あなたの音楽の旅は、ここから。</strong>
-              <p>レッスンや練習を終えると、ここに記録が増えていきます。</p>
-            </div>
-            <Link href="/lessons/">
-              最初の一歩へ <ArrowRight size={15} />
-            </Link>
-          </div>
-        )}
+        <RecordsNotice />
       </section>
     </div>
   );

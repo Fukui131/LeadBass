@@ -2,7 +2,7 @@ COMPOSE ?= docker compose
 
 .PHONY: setup up down build logs ps watch dev-frontend dev-backend \
 	lint-frontend lint-backend test-frontend test-backend \
-	migrate-up migrate-down migrate-status
+	migrate-up migrate-down migrate-status check-supabase-db
 
 setup:
 	@for file in .env frontend/.env backend/.env; do \
@@ -49,3 +49,6 @@ test-backend:
 
 migrate-up migrate-down migrate-status:
 	$(COMPOSE) run --rm -T backend go run ./cmd/migrate $(@:migrate-%=%)
+
+check-supabase-db:
+	$(COMPOSE) -f compose.supabase.yaml run --build --rm -T supabase-backend go run ./cmd/check-supabase-db
