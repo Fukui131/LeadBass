@@ -5,6 +5,8 @@ services:
       - "127.0.0.1:3000:3000"
     environment:
       NEXT_PUBLIC_API_BASE_URL: ${NEXT_PUBLIC_API_BASE_URL:-http://localhost:8080/api/v1}
+      NEXT_PUBLIC_SUPABASE_URL: ${NEXT_PUBLIC_SUPABASE_URL:-}
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY:-}
     develop:
       watch:
         - action: sync
@@ -37,6 +39,7 @@ services:
       DB_PASSWORD: ${DB_PASSWORD:?Run make setup to configure the local database}
       DB_NAME: ${DB_NAME:-leadbass}
       DB_SSLMODE: disable
+      SUPABASE_URL: ${SUPABASE_URL:-}
       CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:3000,http://127.0.0.1:3000}
     healthcheck:
       test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8080/api/v1/ready"]

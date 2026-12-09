@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
@@ -18,11 +18,11 @@ import {
 import { phrases, type Phrase, type PracticeNoteBeats } from "@/lib/content";
 import { clampBpm, phraseBeats, timeline } from "@/lib/music";
 import { Fretboard, TabScore } from "@/components/fretboard";
-import { useProgress } from "@/components/progress-provider";
+import { usePracticeResult } from "@/components/practice-result-provider";
+import { useAuth } from "@/features/auth/auth-provider";
 import { useTransport } from "@/components/use-transport";
 import { TempoInput } from "@/components/tempo-input";
 export default function Practice() {
-  const { progress } = useProgress();
   const [selected, setSelected] = useState<Phrase | null>(null);
   useEffect(() => {
     const id = new URLSearchParams(window.location.search).get("phrase");
@@ -91,17 +91,6 @@ export default function Practice() {
                 </div>
                 <div className="phrase-info">
                   <span className={`pill ${p.color}`}>{p.level}</span>
-                  {progress.history.some(
-                    (item) =>
-                      item.type === "practice" &&
-                      (item.phraseId
-                        ? item.phraseId === p.id
-                        : item.title === p.title),
-                  ) && (
-                    <span className="pill sage phrase-completed">
-                      <Check size={12} /> 練習済み
-                    </span>
-                  )}
                   <h2>{p.title}</h2>
                   <p>{p.subtitle}</p>
                   <div>
@@ -137,9 +126,11 @@ function Player({ phrase, onBack }: { phrase: Phrase; onBack: () => void }) {
     [lastCycle, setLastCycle] = useState(0),
     [noteBeats, setNoteBeats] = useState<PracticeNoteBeats>(1);
   const transport = useTransport(bpm, sound);
-  const { savePractice } = useProgress();
+  const { showResult } = usePracticeResult();
+  const { account } = useAuth();
+  const practiceOwner = useRef<AbortSignal | null>(undefined);
   const router = useRouter();
-  const saved = useRef(false);
+  const finished = useRef(false);
   const notes = useMemo(
     () =>
       noteBeats === 1
@@ -170,30 +161,34 @@ function Player({ phrase, onBack }: { phrase: Phrase; onBack: () => void }) {
     .slice(0, frame.index + 1)
     .filter((event) => !event.rest).length;
   function finish() {
-    if (saved.current || completedCycles === 0) return;
-    saved.current = true;
+    if (finished.current || completedCycles === 0) return;
+    finished.current = true;
     transport.pause();
-    savePractice({
-      phraseId: phrase.id,
-      title: phrase.title,
-      bpm,
-      seconds: Math.max(
-        0,
-        Math.round((transport.elapsed - (4 * 60000) / bpm) / 1000),
-      ),
-      cycles: completedCycles,
-      noteBeats: phrase.scaleTip ? noteBeats : undefined,
-      date: new Date().toISOString(),
-    });
+    showResult(
+      {
+        phraseId: phrase.id,
+        title: phrase.title,
+        bpm,
+        seconds: Math.max(
+          0,
+          Math.round((transport.elapsed - (4 * 60000) / bpm) / 1000),
+        ),
+        cycles: completedCycles,
+        noteBeats: phrase.scaleTip ? noteBeats : undefined,
+      },
+      practiceOwner.current ?? null,
+    );
     router.push("/results/");
   }
+  const finishOnLastNote = useEffectEvent(finish);
   useEffect(() => {
-    if (frame.finished) finish();
+    if (frame.finished) finishOnLastNote();
   }, [frame.finished]);
   function resetPractice() {
     transport.reset();
     setLastCycle(0);
-    saved.current = false;
+    finished.current = false;
+    practiceOwner.current = undefined;
   }
   function changeBpm(value: number) {
     resetPractice();
@@ -305,7 +300,16 @@ function Player({ phrase, onBack }: { phrase: Phrase; onBack: () => void }) {
             </button>
             <button
               className="button primary play-button"
-              onClick={transport.running ? transport.pause : transport.play}
+              onClick={() => {
+                if (transport.running) {
+                  transport.pause();
+                } else {
+                  if (practiceOwner.current === undefined) {
+                    practiceOwner.current = account?.signal ?? null;
+                  }
+                  transport.play();
+                }
+              }}
             >
               {transport.running ? (
                 <Pause size={20} fill="currentColor" />

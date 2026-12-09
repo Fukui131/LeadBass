@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { AppShell } from "@/components/app-shell";
-import { ProgressProvider } from "@/components/progress-provider";
+import { PracticeResultProvider } from "@/components/practice-result-provider";
+import { AuthProvider } from "@/features/auth/auth-provider";
 import "./globals.css";
 export const metadata: Metadata = {
   title: {
@@ -16,9 +17,11 @@ export default function RootLayout({
   return (
     <html lang="ja" data-scroll-behavior="smooth">
       <body>
-        <ProgressProvider>
-          <AppShell>{children}</AppShell>
-        </ProgressProvider>
+        <AuthProvider>
+          <PracticeResultProvider>
+            <AppShell>{children}</AppShell>
+          </PracticeResultProvider>
+        </AuthProvider>
       </body>
     </html>
   );

@@ -4,11 +4,6 @@
       "count": 1
     }
   },
-  "components/progress-provider.tsx": {
-    "react-hooks/set-state-in-effect": {
-      "count": 2
-    }
-  },
   "components/tempo-input.tsx": {
     "react-hooks/set-state-in-effect": {
       "count": 1

@@ -14,7 +14,7 @@ import {
   ChevronRight,
   Headphones,
 } from "lucide-react";
-import { useProgress } from "./progress-provider";
+import { AccountControls, AuthErrorNotice } from "@/features/auth/account-controls";
 import { lessons } from "@/lib/content";
 const links = [
   { href: "/", label: "ホーム", en: "Home", icon: House },
@@ -24,12 +24,11 @@ const links = [
 ];
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  const { storageError } = useProgress();
   const [help, setHelp] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
   const active = links.find((l) =>
     l.href === "/" ? pathname === "/" : pathname.startsWith(l.href),
-  ) ?? { label: "演奏結果", en: "Results" };
+  ) ?? { label: pathname.startsWith("/auth/") ? "アカウント" : "演奏結果" };
   useEffect(() => {
     if (help) dialog.current?.showModal();
     else dialog.current?.close();
@@ -102,20 +101,19 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <span className="top-motto">
             <span className="tiny-dot" /> LET’S FIND YOUR GROOVE
           </span>
-          <button
-            className="mobile-help icon-button"
-            onClick={() => setHelp(true)}
-            aria-label="使い方ガイド"
-          >
-            <HelpCircle size={20} />
-          </button>
+          <div className="header-actions">
+            <AccountControls />
+            <button
+              className="mobile-help icon-button"
+              onClick={() => setHelp(true)}
+              aria-label="使い方ガイド"
+            >
+              <HelpCircle size={20} />
+            </button>
+          </div>
         </header>
         <main id="main" tabIndex={-1}>
-          {storageError && (
-            <div className="notice">
-              ブラウザへの保存が利用できません。この画面では学習を続けられますが、閉じると記録が失われる場合があります。
-            </div>
-          )}
+          <AuthErrorNotice />
           {children}
         </main>
         <footer className="footer">
@@ -155,7 +153,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           にチューニングしてください。指板は上から1弦（G）〜4弦（E）です。
         </div>
         <p className="muted small">
-          進捗はこのブラウザに保存されます。マイクでの録音・演奏判定は行いません。
+          ログインせずにレッスンと練習を利用できます。学習・練習記録の保存は今後対応します。
         </p>
         <button className="button primary" onClick={() => setHelp(false)}>
           さあ、はじめよう <ChevronRight size={17} />

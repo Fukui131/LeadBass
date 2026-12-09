@@ -8,4 +8,5 @@ out/
 .env
 .env.*
 !.env.example
+!/backend/.env.supabase.example
 /frontend/next-env.d.ts

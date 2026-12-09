@@ -335,6 +335,35 @@ svg {
 .mobile-help {
   display: none !important;
 }
+.header-actions,
+.account-controls {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.button.auth-button {
+  min-height: 36px;
+  padding: 6px 10px;
+  white-space: nowrap;
+}
+.account-name {
+  max-width: 160px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.record-access {
+  flex-wrap: wrap;
+}
+.history-empty.record-access p {
+  margin: 0;
+  color: #56614f;
+  font-size: 12px;
+}
+.auth-error {
+  margin: 12px 0 0;
+  color: #8c483b;
+}
 main {
   max-width: 1550px;
   margin: 0 auto;
@@ -2704,6 +2733,15 @@ input::-webkit-outer-spin-button {
   .topbar {
     height: 57px;
     padding: 0 20px;
+  }
+  .topbar .breadcrumb {
+    display: none;
+  }
+  .header-actions {
+    gap: 4px;
+  }
+  .account-name {
+    max-width: 78px;
   }
   .topbar:before {
     content: "LeadBass.";
