@@ -1,0 +1,51 @@
+# Only used by backend/scripts/test-db.sh with a unique project name.
+services:
+  db:
+    image: postgres:${TEST_MAJOR:?}-bookworm
+    command: ["postgres", "-c", "cluster_name=leadbass-test-${TEST_MAJOR}"]
+    ports: !reset []
+    environment:
+      PGDATA: /var/lib/postgresql/data
+    volumes: !override
+      - type: tmpfs
+        target: ${TEST_MOUNT:?}
+
+  db-init:
+    environment:
+      LOCAL_CLUSTER: leadbass-test-${TEST_MAJOR}
+
+  migrate:
+    environment:
+      LOCAL_CLUSTER: leadbass-test-${TEST_MAJOR}
+
+  backend:
+    ports: !reset []
+    environment:
+      LOCAL_CLUSTER: leadbass-test-${TEST_MAJOR}
+      SUPABASE_URL: ""
+
+  integration:
+    profiles: ["tools"]
+    image: ${COMPOSE_PROJECT_NAME}-backend
+    entrypoint: ["go", "test", "-tags=integration", "-count=1", "-v", "./internal/database"]
+    environment:
+      LOCAL_CLUSTER: leadbass-test-${TEST_MAJOR}
+      APP_ENV: development
+      DB_HOST: db
+      DB_PORT: "5432"
+      DB_NAME: leadbass_test
+      DB_USER: leadbass_api
+      DB_PASSWORD: ${DB_API_PASSWORD:?}
+      DB_SSLMODE: disable
+      TEST_MIGRATOR_PASSWORD: ${DB_MIGRATOR_PASSWORD:?}
+      CONTENT_IDS: ${CONTENT_IDS:?}
+    volumes:
+      - go_build_cache:/root/.cache/go-build
+
+networks:
+  default:
+    internal: true
+volumes:
+  go_build_cache:
+    name: leadbass_phase1_build_cache
+    external: true

@@ -42,6 +42,9 @@ func Load() (Config, error) {
 	}
 
 	appEnv := env("APP_ENV", "development")
+	if appEnv != "production" && (os.Getenv("DB_USER") != "leadbass_api" || os.Getenv("DB_PASSWORD") == "" || os.Getenv("DATABASE_URL") != "") {
+		return Config{}, errors.New("local API requires leadbass_api credentials and no DATABASE_URL")
+	}
 	dsn, err := databaseURL(appEnv)
 	if err != nil {
 		return Config{}, err
@@ -85,7 +88,7 @@ func databaseURL(appEnv string) (string, error) {
 	local := url.URL{
 		Scheme:   "postgres",
 		Host:     net.JoinHostPort(env("DB_HOST", "localhost"), env("DB_PORT", "5432")),
-		User:     url.UserPassword(env("DB_USER", "leadbass"), os.Getenv("DB_PASSWORD")),
+		User:     url.UserPassword(os.Getenv("DB_USER"), os.Getenv("DB_PASSWORD")),
 		Path:     "/" + name,
 		RawPath:  "/" + url.PathEscape(name),
 		RawQuery: url.Values{"sslmode": {env("DB_SSLMODE", "require")}}.Encode(),

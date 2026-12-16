@@ -15,7 +15,9 @@ import (
 	"golang.org/x/time/rate"
 )
 
-const userKey = "leadbass.auth.user"
+type userKey struct{}
+
+var ErrInvalidSubject = errors.New("missing or invalid authenticated subject")
 
 type User struct {
 	ID    string `json:"id"`
@@ -91,9 +93,8 @@ func (v *Verifier) Required(c *gin.Context) {
 		return key(token)
 	})
 
-	id, subjectError := uuid.Parse(parsed.Subject)
-	if err != nil || !token.Valid || subjectError != nil || id == uuid.Nil ||
-		!strings.EqualFold(id.String(), parsed.Subject) {
+	id, subjectError := parseSubject(parsed.Subject)
+	if err != nil || !token.Valid || subjectError != nil {
 		unauthorized(c)
 		return
 	}
@@ -102,14 +103,30 @@ func (v *Verifier) Required(c *gin.Context) {
 		return
 	}
 
-	c.Set(userKey, User{ID: id.String(), Email: parsed.Email})
+	c.Set(userKey{}, User{ID: id.String(), Email: parsed.Email})
 	c.Next()
 }
 
 func CurrentUser(c *gin.Context) User {
-	value, _ := c.Get(userKey)
+	value, _ := c.Get(userKey{})
 	user, _ := value.(User)
 	return user
+}
+
+// CurrentUserID is the only source of the actor for business handlers after Required.
+func CurrentUserID(c *gin.Context) (uuid.UUID, error) {
+	if c == nil {
+		return uuid.Nil, ErrInvalidSubject
+	}
+	return parseSubject(CurrentUser(c).ID)
+}
+
+func parseSubject(subject string) (uuid.UUID, error) {
+	id, err := uuid.Parse(subject)
+	if err != nil || id == uuid.Nil || !strings.EqualFold(id.String(), subject) {
+		return uuid.Nil, ErrInvalidSubject
+	}
+	return id, nil
 }
 
 func bearerToken(header http.Header) string {

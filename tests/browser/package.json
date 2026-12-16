@@ -1,0 +1,10 @@
+{
+  "name": "leadbass-browser-tests",
+  "private": true,
+  "devDependencies": {
+    "playwright": "1.60.0"
+  },
+  "scripts": {
+    "install-browser": "playwright install chromium --only-shell"
+  }
+}

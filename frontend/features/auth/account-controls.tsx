@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { LogIn, LogOut } from "lucide-react";
 import { APIError, getCurrentUser } from "@/lib/api/client";
 import { useAuth } from "./auth-provider";
@@ -73,17 +74,17 @@ export function AuthErrorNotice() {
   return error ? <p className="auth-error small" role="alert">{error}</p> : null;
 }
 
-export function RecordsNotice() {
+export function RecordsNotice({ statistics = false }: { statistics?: boolean }) {
   const { status } = useAuth();
   return (
     <div className="record-access history-empty">
       {status === "checking" ? (
         <p role="status">ログイン状態を確認中です。</p>
       ) : status === "authenticated" ? (
-        <p>学習進捗・練習履歴の保存と閲覧は今後対応します。</p>
+        <p><Link className="technique-link" href="/lessons/">レッスンの進捗</Link> ・ <Link className="technique-link" href="/history/">練習履歴を見る</Link></p>
       ) : (
         <>
-          <p>学習進捗・練習履歴の保存と閲覧にはログインが必要です。記録機能は今後対応します。</p>
+          <p>ログインすると、レッスンの完了と練習記録を保存できます。{statistics && "学習・練習の統計も確認できます。"}</p>
           {status === "guest" ? <GoogleLogin /> : <p>この環境ではログインを利用できません。</p>}
         </>
       )}

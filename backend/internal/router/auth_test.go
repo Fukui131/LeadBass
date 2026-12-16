@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"github.com/Fukui131/LeadBass/backend/internal/auth"
+	"github.com/gin-gonic/gin"
 	"github.com/golang-jwt/jwt/v5"
 )
 
@@ -93,7 +94,7 @@ func TestMeJWT(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	engine := New([]string{"https://leadbass.example"}, nil, verifier)
+	engine := New([]string{"https://leadbass.example"}, nil, verifier, nil, nil, nil)
 
 	claims := func() jwt.MapClaims {
 		return jwt.MapClaims{
@@ -104,13 +105,30 @@ func TestMeJWT(t *testing.T) {
 		}
 	}
 
-	good := signJWT(t, first, jwt.SigningMethodES256, "first", claims())
+	other := "a44a945e-2183-46c1-a777-aad0c88b0c04"
+	valid := claims()
+	valid["user_metadata"] = map[string]string{"user_id": other}
+	good := signJWT(t, first, jwt.SigningMethodES256, "first", valid)
+	t.Run("only verified subject identifies actor", func(t *testing.T) {
+		c, _ := gin.CreateTestContext(httptest.NewRecorder())
+		c.Request = httptest.NewRequest(http.MethodGet, "/api/v1/users/me?user_id="+other,
+			strings.NewReader(`{"user_id":"`+other+`"}`))
+		c.Request.Header.Set("Authorization", good)
+		c.Request.Header.Set("X-User-ID", other)
+		c.Params = gin.Params{{Key: "user_id", Value: other}}
+		verifier.Required(c)
+		id, err := auth.CurrentUserID(c)
+		if c.IsAborted() || err != nil || id.String() != testUserID {
+			t.Fatal("verified subject was not preserved")
+		}
+	})
 	for _, tt := range []struct {
 		name string
 		auth []string
 		code int
 	}{
 		{"valid", []string{good}, http.StatusOK},
+		{"valid again", []string{good}, http.StatusOK},
 		{"missing", nil, http.StatusUnauthorized},
 		{"wrong scheme", []string{"Basic " + good}, http.StatusUnauthorized},
 		{"duplicate", []string{good, good}, http.StatusUnauthorized},
@@ -198,7 +216,7 @@ func TestMeWithoutJWTKeys(t *testing.T) {
 	})
 
 	for _, verifier := range []*auth.Verifier{nil, unavailable} {
-		engine := New([]string{"https://leadbass.example"}, nil, verifier)
+		engine := New([]string{"https://leadbass.example"}, nil, verifier, nil, nil, nil)
 		response := meRequest(engine, header)
 		if response.Code != http.StatusUnauthorized || response.Header().Get("WWW-Authenticate") != "Bearer" {
 			t.Errorf("me returned HTTP %d with headers %v", response.Code, response.Header())
@@ -207,7 +225,7 @@ func TestMeWithoutJWTKeys(t *testing.T) {
 }
 
 func TestMeCORS(t *testing.T) {
-	engine := New([]string{"https://leadbass.example"}, nil, nil)
+	engine := New([]string{"https://leadbass.example"}, nil, nil, nil, nil, nil)
 	for _, origin := range []string{"https://leadbass.example", "https://other.example"} {
 		request := httptest.NewRequest(http.MethodOptions, "/api/v1/users/me", nil)
 		request.Header.Set("Origin", origin)

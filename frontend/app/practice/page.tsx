@@ -1,5 +1,6 @@
 "use client";
-import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
@@ -19,7 +20,7 @@ import { phrases, type Phrase, type PracticeNoteBeats } from "@/lib/content";
 import { clampBpm, phraseBeats, timeline } from "@/lib/music";
 import { Fretboard, TabScore } from "@/components/fretboard";
 import { usePracticeResult } from "@/components/practice-result-provider";
-import { useAuth } from "@/features/auth/auth-provider";
+import { beginPractice, type TransportSample } from "@/lib/practice-session";
 import { useTransport } from "@/components/use-transport";
 import { TempoInput } from "@/components/tempo-input";
 export default function Practice() {
@@ -40,10 +41,10 @@ export default function Practice() {
               <h1>ベースを持って、弾いてみよう。</h1>
               <p>光るTAB譜と指板をガイドに。あせらず、あなたのテンポで。</p>
             </div>
-            <span className="date-pill">
-              <Guitar size={16} />
-              実物のベースで練習
-            </span>
+            <div className="practice-links">
+              <span className="date-pill"><Guitar size={16} />実物のベースで練習</span>
+              <Link href="/history/" className="technique-link">練習履歴を見る <ArrowRight size={15}/></Link>
+            </div>
           </div>
           <div className="practice-intro">
             <div className="intro-icon">
@@ -125,10 +126,16 @@ function Player({ phrase, onBack }: { phrase: Phrase; onBack: () => void }) {
     [loop, setLoop] = useState(false),
     [lastCycle, setLastCycle] = useState(0),
     [noteBeats, setNoteBeats] = useState<PracticeNoteBeats>(1);
-  const transport = useTransport(bpm, sound);
-  const { showResult } = usePracticeResult();
-  const { account } = useAuth();
-  const practiceOwner = useRef<AbortSignal | null>(undefined);
+  const attempt = useRef<ReturnType<typeof beginPractice> | null>(null);
+  const observe = useCallback((sample: TransportSample, running: boolean) => {
+    attempt.current?.observe(sample, running);
+  }, []);
+  const transport = useTransport(bpm, sound, 4, observe);
+  const { showResult, access } = usePracticeResult();
+  const [startedWith, setStartedWith] = useState<AbortSignal | null | undefined>();
+  const activeOwner = access?.signal ?? null;
+  const changed = startedWith !== undefined && startedWith !== activeOwner;
+  const net = transport.elapsed - 240000 / bpm;
   const router = useRouter();
   const finished = useRef(false);
   const notes = useMemo(
@@ -160,24 +167,19 @@ function Player({ phrase, onBack }: { phrase: Phrase; onBack: () => void }) {
   const noteNumber = notes
     .slice(0, frame.index + 1)
     .filter((event) => !event.rest).length;
-  function finish() {
-    if (finished.current || completedCycles === 0) return;
+  function finish(status: "completed" | "interrupted" = "completed") {
+    if (finished.current || !attempt.current || (status === "completed" && completedCycles === 0)) return;
     finished.current = true;
-    transport.pause();
-    showResult(
-      {
+    const end = attempt.current.finish(transport.pause(), status, access);
+    if (!end) return;
+    showResult({
+        ...end,
         phraseId: phrase.id,
         title: phrase.title,
         bpm,
-        seconds: Math.max(
-          0,
-          Math.round((transport.elapsed - (4 * 60000) / bpm) / 1000),
-        ),
         cycles: completedCycles,
         noteBeats: phrase.scaleTip ? noteBeats : undefined,
-      },
-      practiceOwner.current ?? null,
-    );
+      }, attempt.current.owner);
     router.push("/results/");
   }
   const finishOnLastNote = useEffectEvent(finish);
@@ -188,7 +190,8 @@ function Player({ phrase, onBack }: { phrase: Phrase; onBack: () => void }) {
     transport.reset();
     setLastCycle(0);
     finished.current = false;
-    practiceOwner.current = undefined;
+    attempt.current = null;
+    setStartedWith(undefined);
   }
   function changeBpm(value: number) {
     resetPractice();
@@ -304,8 +307,9 @@ function Player({ phrase, onBack }: { phrase: Phrase; onBack: () => void }) {
                 if (transport.running) {
                   transport.pause();
                 } else {
-                  if (practiceOwner.current === undefined) {
-                    practiceOwner.current = account?.signal ?? null;
+                  if (!attempt.current) {
+                    attempt.current = beginPractice(phrase.id, bpm, access);
+                    setStartedWith(activeOwner);
                   }
                   transport.play();
                 }
@@ -335,10 +339,22 @@ function Player({ phrase, onBack }: { phrase: Phrase; onBack: () => void }) {
             </button>
           </div>
           {loop && completedCycles > 0 && (
-            <button className="finish-loop button secondary" onClick={finish}>
+            <button className="finish-loop button secondary" onClick={() => finish()}>
               <Check size={17} />
               練習を終えて結果を見る（{completedCycles}回完奏）
             </button>
+          )}
+          {startedWith !== undefined && !frame.finished && (
+            <div className="session-controls">
+              {changed && <p role="status">ログイン状態が変わったため、この回は保存されません。記録するには最初から始めてください。</p>}
+              <div>
+                <button type="button" disabled={net < 1000} onClick={() => finish("interrupted")}>
+                  {access && !changed ? "保存して終了" : "途中で終了して結果を見る"}
+                </button>
+                <button type="button" onClick={resetPractice}>保存せずに中断</button>
+              </div>
+              {net < 1000 && <p>カウントイン後、1秒以上練習すると途中終了できます。</p>}
+            </div>
           )}
           <p className="center small muted">
             {loop

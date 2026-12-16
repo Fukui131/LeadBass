@@ -1,8 +1,10 @@
 "use client";
 import Link from "next/link";
-import { ArrowRight, BookOpen, Clock3 } from "lucide-react";
+import { ArrowRight, BookOpen, Check, Clock3 } from "lucide-react";
+import { ProgressStatus, SaveStatus, useLessonProgress } from "@/features/lessons/progress";
 import { lessons } from "@/lib/content";
 export default function Lessons() {
+  const progress = useLessonProgress();
   return (
     <div className="page-enter">
       <div className="page-heading">
@@ -24,30 +26,37 @@ export default function Lessons() {
           </a>
         </div>
       </div>
+      <ProgressStatus progress={progress} />
       <div className="lesson-list">
         {lessons.map((l, i) => (
-          <Link
-            className="lesson-row"
-            href={`/lessons/${l.id}/`}
-            key={l.id}
-          >
-            <div className={`lesson-number ${l.theme}`}>
-              {String(i + 1).padStart(2, "0")}
-            </div>
-            <div className="lesson-row-text">
-              <span className="eyebrow">
-                LESSON {String(i + 1).padStart(2, "0")}
-                {l.technique && ` · ${l.technique.level}`}
+          <div key={l.id}>
+            <Link className="lesson-row" href={`/lessons/${l.id}/`}>
+              <div className={`lesson-number ${l.theme}`}>
+                {String(i + 1).padStart(2, "0")}
+              </div>
+              <div className="lesson-row-text">
+                <span className="eyebrow">
+                  LESSON {String(i + 1).padStart(2, "0")}
+                  {l.technique && ` · ${l.technique.level}`}
+                </span>
+                {progress.items.has(l.id) ? (
+                  <span className="lesson-state complete"><Check size={13} aria-hidden />完了済み</span>
+                ) : progress.status === "ready" && !progress.saves.has(l.id) ? (
+                  <span className="lesson-state">未完了</span>
+                ) : null}
+                <h2>{l.title}</h2>
+                <p>{l.subtitle}</p>
+              </div>
+              <span className="lesson-duration">
+                <Clock3 size={14} />
+                {l.minutes}分
               </span>
-              <h2>{l.title}</h2>
-              <p>{l.subtitle}</p>
-            </div>
-            <span className="lesson-duration">
-              <Clock3 size={14} />
-              {l.minutes}分
-            </span>
-            <ArrowRight size={20} />
-          </Link>
+              <ArrowRight size={20} />
+            </Link>
+            {progress.saves.has(l.id) && progress.saves.get(l.id) !== "saved" && (
+              <SaveStatus progress={progress} id={l.id} />
+            )}
+          </div>
         ))}
       </div>
       <section

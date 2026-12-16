@@ -22,12 +22,13 @@ services:
           path: ./frontend/package-lock.json
 
   backend:
+    image: ${COMPOSE_PROJECT_NAME}-backend
     build:
       context: ./backend
       target: development
     depends_on:
-      db:
-        condition: service_healthy
+      db-init:
+        condition: service_completed_successfully
     ports:
       - "127.0.0.1:8080:8080"
     environment:
@@ -35,8 +36,8 @@ services:
       PORT: "8080"
       DB_HOST: db
       DB_PORT: "5432"
-      DB_USER: ${DB_USER:-leadbass}
-      DB_PASSWORD: ${DB_PASSWORD:?Run make setup to configure the local database}
+      DB_USER: leadbass_api
+      DB_PASSWORD: ${DB_API_PASSWORD:?Run make setup}
       DB_NAME: ${DB_NAME:-leadbass}
       DB_SSLMODE: disable
       SUPABASE_URL: ${SUPABASE_URL:-}
@@ -50,7 +51,6 @@ services:
     stop_grace_period: 15s
     volumes:
       - go_build_cache:/root/.cache/go-build
-      - ./backend/migrations:/app/migrations:ro
     develop:
       watch:
         - action: sync+restart
@@ -65,6 +65,42 @@ services:
           path: ./backend/go.mod
         - action: rebuild
           path: ./backend/go.sum
+
+  db-init:
+    image: postgres:18-bookworm
+    depends_on:
+      db:
+        condition: service_healthy
+    entrypoint: ["/bin/sh", "/init/init-local.sh"]
+    volumes:
+      - ./backend/scripts:/init:ro
+    environment:
+      LOCAL_CLUSTER: development
+      PGHOST: db
+      PGPORT: "5432"
+      PGUSER: ${DB_USER:-leadbass}
+      PGDATABASE: ${DB_NAME:-leadbass}
+      PGPASSWORD: ${DB_PASSWORD:?Run make setup}
+      MIGRATOR_PASSWORD: ${DB_MIGRATOR_PASSWORD:?Run make setup}
+      API_PASSWORD: ${DB_API_PASSWORD:?Run make setup}
+
+  migrate:
+    profiles: ["tools"]
+    image: ${COMPOSE_PROJECT_NAME}-backend
+    working_dir: /app
+    entrypoint: ["go", "run", "./cmd/migrate"]
+    environment:
+      APP_ENV: development
+      LOCAL_CLUSTER: development
+      DB_HOST: db
+      DB_PORT: "5432"
+      DB_NAME: ${DB_NAME:-leadbass}
+      DB_USER: leadbass_migrator
+      DB_PASSWORD: ${DB_MIGRATOR_PASSWORD:?Run make setup}
+      DB_SSLMODE: disable
+    volumes:
+      - go_build_cache:/root/.cache/go-build
+      - ./backend/migrations:/app/migrations:ro
 
   db:
     image: postgres:18-bookworm
