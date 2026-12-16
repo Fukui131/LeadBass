@@ -10,6 +10,8 @@ import {
   BookOpen,
 } from "lucide-react";
 import { lessons } from "@/lib/content";
+import { useAuth } from "@/features/auth/auth-provider";
+import { ProgressStatus, SaveStatus, useLessonProgress } from "@/features/lessons/progress";
 import { BassArt } from "./bass-art";
 import { Fretboard, TabScore } from "./fretboard";
 import { TechniqueDiagram } from "./technique-diagram";
@@ -18,7 +20,15 @@ export function LessonDetail({ id }: { id: number }) {
   const lesson = lessons[index];
   const nextLesson = lessons[index + 1];
   const [step, setStep] = useState(0);
-  const [finished, setFinished] = useState(false);
+  const progress = useLessonProgress();
+  const { account } = useAuth();
+  const scope = account?.signal ?? null;
+  const [startedWith, setStartedWith] = useState(scope);
+  const [finishedFor, setFinishedFor] = useState<AbortSignal | null | undefined>();
+  const finished = finishedFor === scope;
+  const canSave = !!scope && scope === startedWith && !scope.aborted;
+  const saving = progress.saves.get(id) === "saving";
+  if (finishedFor !== undefined && !finished) setFinishedFor(undefined);
   const readingTop = useRef<HTMLDivElement>(null);
   const lastStep = lesson.steps.length - 1;
   const current = lesson.steps[step];
@@ -28,7 +38,9 @@ export function LessonDetail({ id }: { id: number }) {
   }
   function advance() {
     if (step === lastStep) {
-      setFinished(true);
+      if (finished || saving) return;
+      setFinishedFor(scope);
+      if (canSave) void progress.store?.save(id);
     } else {
       moveToStep(step + 1);
     }
@@ -50,6 +62,20 @@ export function LessonDetail({ id }: { id: number }) {
         </div>
         <span className="pill peach">約{lesson.minutes}分</span>
       </div>
+      {!finished && <ProgressStatus progress={progress} />}
+      {scope && !canSave && (
+        <div className="progress-status">
+          この回は保存されません。今のアカウントで記録するには、
+          <button type="button" onClick={() => {
+            setStartedWith(scope);
+            setFinishedFor(undefined);
+            moveToStep(0);
+          }}>最初から始め直す</button>
+        </div>
+      )}
+      {!finished && progress.items.has(id) && (
+        <p className="progress-status"><Check size={15} aria-hidden />完了済みのレッスンです。</p>
+      )}
       {finished ? (
         <section className="completion-panel">
           <span className="completion-icon">
@@ -58,6 +84,7 @@ export function LessonDetail({ id }: { id: number }) {
           <span className="eyebrow">ONE STEP FORWARD</span>
           <h2>またひとつ、できることが増えた。</h2>
           <p>「{lesson.title}」を完了しました。</p>
+          {canSave && <SaveStatus progress={progress} id={id} />}
           <div className="button-row">
             <Link
               className="button primary"
@@ -168,7 +195,7 @@ export function LessonDetail({ id }: { id: number }) {
             <span className="small muted">
               {step + 1} / {lesson.steps.length} ステップ
             </span>
-            <button className="button primary" onClick={advance}>
+            <button className="button primary" disabled={step === lastStep && saving} onClick={advance}>
               {step === lastStep ? "レッスンを完了" : "次のステップ"}
               {step === lastStep ? <Check size={17} /> : <ArrowRight size={17} />}
             </button>

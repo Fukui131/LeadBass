@@ -1,7 +1,10 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
+import type { TransportSample } from "@/lib/practice-session";
 /** One elapsed-time clock drives both the visual guide and Web Audio look-ahead scheduler. */
-export function useTransport(bpm: number, sound: boolean, meter = 4) {
+export function useTransport(bpm: number, sound: boolean, meter = 4,
+  observe?: (sample: TransportSample, running: boolean) => void,
+) {
   const [running, setRunning] = useState(false),
     [elapsed, setElapsed] = useState(0),
     [audioError, setAudioError] = useState(false);
@@ -11,17 +14,24 @@ export function useTransport(bpm: number, sound: boolean, meter = 4) {
     soundRef = useRef(sound),
     nodes = useRef(new Set<OscillatorNode>()),
     alive = useRef(true),
-    starting = useRef(false);
+    starting = useRef(false),
+    revision = useRef(0);
   soundRef.current = sound;
   const pause = useCallback(() => {
+    revision.current++;
+    const now = performance.now();
     if (epoch.current) {
-      accumulated.current += performance.now() - epoch.current;
+      accumulated.current += now - epoch.current;
       epoch.current = 0;
       setElapsed(accumulated.current);
     }
+    const sample = { elapsed: accumulated.current, now, wall: Date.now() };
+    observe?.(sample, false);
     setRunning(false);
-  }, []);
+    return sample;
+  }, [observe]);
   const reset = useCallback(() => {
+    revision.current++;
     setRunning(false);
     epoch.current = 0;
     accumulated.current = 0;
@@ -30,6 +40,7 @@ export function useTransport(bpm: number, sound: boolean, meter = 4) {
   const play = useCallback(async () => {
     if (starting.current || epoch.current) return;
     starting.current = true;
+    const attempt = revision.current;
     try {
       if (!audio.current) audio.current = new AudioContext();
       await audio.current.resume();
@@ -38,17 +49,22 @@ export function useTransport(bpm: number, sound: boolean, meter = 4) {
       setAudioError(true);
     } finally {
       starting.current = false;
-      if (alive.current) setRunning(true);
+      if (alive.current && attempt === revision.current && !document.hidden) setRunning(true);
     }
   }, []);
   useEffect(() => {
     if (!running) return;
     epoch.current = performance.now();
+    observe?.({elapsed: accumulated.current, now: epoch.current, wall: Date.now()}, true);
     let raf = 0;
     const step = 60000 / bpm;
     let nextBeat = Math.ceil(accumulated.current / step);
     const frame = () => {
-      setElapsed(accumulated.current + performance.now() - epoch.current);
+      if (!epoch.current) return;
+      const now = performance.now();
+      const elapsed = accumulated.current + (now - epoch.current);
+      observe?.({elapsed, now, wall: Date.now()}, true);
+      setElapsed(elapsed);
       raf = requestAnimationFrame(frame);
     };
     raf = requestAnimationFrame(frame);
@@ -97,7 +113,7 @@ export function useTransport(bpm: number, sound: boolean, meter = 4) {
       }
       nodes.current.clear();
     };
-  }, [running, bpm, meter]);
+  }, [running, bpm, meter, observe]);
   useEffect(() => {
     const hide = () => {
       if (document.hidden) pause();

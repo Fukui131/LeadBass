@@ -9,7 +9,7 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-func New(origins []string, ping func(context.Context) error, verifier *auth.Verifier) *gin.Engine {
+func New(origins []string, ping func(context.Context) error, verifier *auth.Verifier, progress handler.LessonProgress, practice handler.PracticeSessions, statistics handler.Statistics) *gin.Engine {
 	engine := gin.New()
 	engine.Use(gin.LoggerWithConfig(gin.LoggerConfig{SkipQueryString: true}), gin.Recovery())
 	_ = engine.SetTrustedProxies(nil)
@@ -25,5 +25,19 @@ func New(origins []string, ping func(context.Context) error, verifier *auth.Veri
 
 	users := api.Group("/users", verifier.Required)
 	users.GET("/me", handler.Me)
+
+	lessons := api.Group("/lesson-progress", verifier.Required)
+	h := handler.ProgressHandler{Service: progress}
+	lessons.GET("", h.List)
+	lessons.PUT("/:lessonId", h.Complete)
+	sessions := api.Group("/practice-sessions", verifier.Required)
+	p := handler.PracticeHandler{Service: practice}
+	sessions.POST("", p.Save)
+	sessions.GET("", p.List)
+	sessions.GET("/:sessionId", p.Detail)
+	stats := api.Group("/statistics", verifier.Required)
+	st := handler.StatisticsHandler{Service: statistics}
+	stats.GET("/summary", st.Summary)
+	stats.GET("/practice-time", st.PracticeTime)
 	return engine
 }

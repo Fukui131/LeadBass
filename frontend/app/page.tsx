@@ -10,6 +10,7 @@ import {
   Timer,
 } from "lucide-react";
 import { BassArt } from "@/components/bass-art";
+import { HomeStatistics } from "@/features/statistics/home-statistics";
 import { RecordsNotice } from "@/features/auth/account-controls";
 import { lessons } from "@/lib/content";
 export default function Home() {
@@ -194,7 +195,8 @@ export default function Home() {
         <div className="section-heading">
           <h2>学習進捗・練習履歴</h2>
         </div>
-        <RecordsNotice />
+        <HomeStatistics />
+        <RecordsNotice statistics />
       </section>
     </div>
   );

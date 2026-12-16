@@ -14,6 +14,7 @@ import (
 	"github.com/Fukui131/LeadBass/backend/internal/config"
 	"github.com/Fukui131/LeadBass/backend/internal/database"
 	"github.com/Fukui131/LeadBass/backend/internal/router"
+	"github.com/Fukui131/LeadBass/backend/internal/service"
 	"github.com/gin-gonic/gin"
 )
 
@@ -58,9 +59,12 @@ func run(ctx context.Context) error {
 		return err
 	}
 
+	users := service.NewUserService(db)
+	progress := service.NewLessonProgressService(users)
+	practice := service.NewPracticeSessionService(users)
 	server := &http.Server{
 		Addr:              ":" + cfg.Port,
-		Handler:           router.New(cfg.CORSAllowedOrigins, ping, verifier),
+		Handler:           router.New(cfg.CORSAllowedOrigins, ping, verifier, progress, practice, service.NewStatisticsService(users)),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       15 * time.Second,
 		WriteTimeout:      15 * time.Second,

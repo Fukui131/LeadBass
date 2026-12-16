@@ -1,0 +1,74 @@
+.home-statistics {
+  margin-bottom: 12px;
+  padding: 20px 22px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.stat-metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 18px;
+  margin: 10px 0 18px;
+}
+
+.stat-metrics dd {
+  font-size: 18px;
+  font-weight: 700;
+  margin: 4px 0;
+  overflow-wrap: anywhere;
+}
+
+.stat-metrics small {
+  display: block;
+  margin-top: 5px;
+}
+
+.stat-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+  gap: 6px;
+  overflow-wrap: anywhere;
+}
+
+.stat-heading h3 {
+  font-size: 14px;
+}
+
+.stat-days {
+  list-style: none;
+  padding: 0;
+  margin: 12px 0 0;
+  display: grid;
+  gap: 8px;
+}
+
+.stat-days li {
+  display: grid;
+  grid-template-columns: 3rem minmax(0, 1fr) minmax(5rem, max-content);
+  align-items: center;
+  gap: 10px;
+}
+
+.stat-days span {
+  text-align: right;
+}
+
+@media (max-width: 700px) {
+  .home-statistics {
+    padding: 14px;
+  }
+  .stat-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .stat-metrics dd {
+    font-size: 16px;
+  }
+}
